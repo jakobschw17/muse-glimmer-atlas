@@ -31,10 +31,11 @@ export const ParametersView: React.FC<ParametersViewProps> = ({
   const P = MUSE_GLIMMER_CONFIG.params;
   const totalParams = scope === 'full' ? P.combinedTotal : P.mainTotal;
   const qInfo = MUSE_GLIMMER_CONFIG.quantization[quantScheme];
-  const weightGB =
-    scope === 'full'
-      ? Number((qInfo.mainWeightsGB + qInfo.dflashWeightsGB).toFixed(2))
-      : qInfo.mainWeightsGB;
+  // Keep the full BF16 byte count until display. Quantized sizes are estimates.
+  const weightGB = quantScheme === 'bf16'
+    ? totalParams * qInfo.llmBytesPerParam / 1e9
+    : qInfo.mainWeightsGB + (scope === 'full' ? qInfo.dflashWeightsGB : 0);
+  const estimatedGB = weightGB + kvStats.totalGB;
 
   const weightGroups = [
     {
@@ -409,7 +410,7 @@ export const ParametersView: React.FC<ParametersViewProps> = ({
               <div>
                 <div className="eyebrow">WEIGHT FOOTPRINT ({scope === 'full' ? 'MAIN + DFLASH-2' : 'MAIN ONLY'})</div>
                 <div className="mono" style={{ fontSize: 25, fontWeight: 600, color: '#28251f' }}>
-                  {weightGB} GB
+                  {weightGB.toFixed(2)} GB
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -481,28 +482,26 @@ export const ParametersView: React.FC<ParametersViewProps> = ({
               </div>
             </div>
 
-            <div
-              className="mono"
-              style={{
-                marginTop: 10,
-                fontSize: 11,
-                color: 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 6,
-                lineHeight: 1.45,
-              }}
-            >
-              <Layers size={12} color="#ae4323" style={{ flexShrink: 0 }} />
-              <span>
-                Total VRAM ({qInfo.shortName} weights + KV @{' '}
-                {contextTokens >= 1048576 ? '1M' : `${contextTokens / 1024}K`}):{' '}
-                <strong style={{ color: '#28251f', whiteSpace: 'nowrap' }}>
-                  {(weightGB + kvStats.totalGB).toFixed(2)} GB
-                </strong>{' '}
-                — fits on a single 24–32 GB local GPU.
-              </span>
+            <div className="memory-estimate" aria-live="polite">
+              <div className="memory-total">
+                <Layers size={14} color="#ae4323" />
+                <span>{qInfo.shortName} weights + decoder KV cache</span>
+                <strong className="mono">{estimatedGB.toFixed(2)} GB</strong>
+              </div>
+              <div className="memory-budgets">
+                {[24, 32].map(budget => {
+                  const remaining = budget - estimatedGB;
+                  return (
+                    <div key={budget}>
+                      <span>{budget} GB budget</span>
+                      <strong className="mono" style={{ color: remaining < 0 ? '#923819' : '#315f75' }}>
+                        {Math.abs(remaining).toFixed(2)} GB {remaining < 0 ? 'over' : 'left'}
+                      </strong>
+                    </div>
+                  );
+                })}
+              </div>
+              <p>Estimate for one sequence. Activations, runtime buffers{scope === 'full' ? ' and the drafter cache' : ''} require additional memory.</p>
             </div>
           </div>
         </div>

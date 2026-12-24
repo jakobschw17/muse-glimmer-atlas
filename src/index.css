@@ -612,3 +612,12 @@ button:disabled {cursor:default;opacity:.5}
  .compact-guide p{font-size:10px}
  .cameras:has(.preset-list) .hide-narrow-hint{display:none}
 }
+
+.memory-estimate{margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:12px;font-size:12px}
+.memory-total{display:flex;align-items:center;gap:7px;font-weight:500}
+.memory-total strong{margin-left:auto;font-size:15px;white-space:nowrap}
+.memory-budgets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.memory-budgets>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}
+.memory-budgets>div+div{border-left:1px solid var(--border-subtle);padding-left:12px}
+.memory-budgets strong{white-space:nowrap}
+.memory-estimate p{font-size:11.5px;line-height:1.45;color:var(--text-secondary)}
